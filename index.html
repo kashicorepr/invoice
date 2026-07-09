@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agency Invoice & Payout Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap');
+
+  :root{
+    --bg: #17121B;
+    --paper: #FAF6EE;
+    --paper-dim: #F1ECE0;
+    --ink: #221B2C;
+    --ink-soft: #6B6274;
+    --gold: #D6A63C;
+    --gold-dark: #9C7622;
+    --rose: #C5695A;
+    --rose-dark: #8C4638;
+    --line: #E4DCC9;
+    --line-dark: #3A3143;
+    --panel: #201A28;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--paper);
+    font-family:'Inter',sans-serif; min-height:100vh;
+  }
+  h1,h2,h3,.serif{font-family:'Fraunces',serif;}
+  .wrap{max-width:1080px; margin:0 auto; padding:32px 24px 80px;}
+
+  header.top{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:28px; flex-wrap:wrap;}
+  .agency-name{font-size:32px; font-weight:600; margin:0; letter-spacing:0.2px;}
+  .agency-tag{color:#C9BFD1; font-size:13px; margin-top:4px; letter-spacing:0.3px;}
+  .agency-block{cursor:pointer;}
+
+  nav.tabs{display:flex; gap:4px; background:var(--panel); border-radius:999px; padding:4px; width:fit-content; border:1px solid var(--line-dark);}
+  nav.tabs button{
+    border:none; background:transparent; color:#C9BFD1; padding:9px 18px; border-radius:999px;
+    font-family:'Inter',sans-serif; font-size:13.5px; font-weight:500; cursor:pointer; letter-spacing:0.2px;
+  }
+  nav.tabs button.active{background:var(--gold); color:#2B2007;}
+
+  .panel{background:var(--paper); color:var(--ink); border-radius:14px; padding:26px 28px; margin-top:22px;}
+  .panel + .panel{margin-top:18px;}
+  .panel h2{font-size:19px; margin:0 0 4px;}
+  .sub{color:var(--ink-soft); font-size:13px; margin:0 0 18px;}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;}
+  @media(max-width:720px){.grid2,.grid3{grid-template-columns:1fr;}}
+
+  label{display:block; font-size:12px; font-weight:600; color:var(--ink-soft); margin-bottom:5px; letter-spacing:0.3px; text-transform:uppercase;}
+  input,textarea,select{
+    width:100%; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:8px; padding:9px 11px; font-family:'Inter',sans-serif; font-size:14px;
+  }
+  textarea{resize:vertical; min-height:64px;}
+  input:focus,textarea:focus,select:focus{outline:none; border-color:var(--gold-dark);}
+  .field{margin-bottom:14px;}
+
+  .listrow{display:flex; gap:8px; margin-bottom:8px;}
+  .listrow input{flex:1;}
+  .btn{
+    border:1px solid var(--ink); background:var(--ink); color:var(--paper);
+    padding:9px 16px; border-radius:8px; font-size:13.5px; font-weight:600; cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  .btn:hover{opacity:0.88;}
+  .btn.gold{background:var(--gold); border-color:var(--gold); color:#2B2007;}
+  .btn.rose{background:var(--rose); border-color:var(--rose); color:#fff;}
+  .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line);}
+  .btn.small{padding:6px 11px; font-size:12.5px;}
+  .btn.icon{width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:7px;}
+
+  .card{border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:12px; background:#fff;}
+  .card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:12px;}
+  .card-title{font-weight:600; font-size:15.5px; margin:0;}
+  .card-meta{color:var(--ink-soft); font-size:12.5px; margin:3px 0 0;}
+  .amount{font-family:'IBM Plex Mono',monospace; font-weight:500; font-size:16px;}
+  .tag{display:inline-block; font-size:11px; font-weight:600; padding:3px 9px; border-radius:999px; letter-spacing:0.3px; text-transform:uppercase;}
+  .tag.paid{background:#E1EFD9; color:#2F5B1E;}
+  .tag.pending{background:#F7E4C6; color:#8C5A0B;}
+  .empty{color:var(--ink-soft); font-size:13.5px; padding:24px 0; text-align:center; border:1px dashed var(--line); border-radius:10px;}
+
+  /* invoice preview - stub ticket style */
+  .invoice-doc{background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden;}
+  .invoice-head{padding:26px 28px 20px; border-bottom:2px dashed var(--line);}
+  .invoice-head-row{display:flex; justify-content:space-between; align-items:flex-start; gap:20px;}
+  .invoice-agency{font-size:22px; font-weight:600;}
+  .invoice-no{font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink-soft); text-align:right;}
+  .invoice-body{padding:22px 28px;}
+  .invoice-section{margin-bottom:20px;}
+  .invoice-section h4{font-size:11.5px; text-transform:uppercase; letter-spacing:0.5px; color:var(--gold-dark); margin:0 0 8px;}
+  .invoice-section ul{margin:0; padding-left:18px; font-size:14px; line-height:1.7;}
+  .invoice-total-strip{display:flex; justify-content:space-between; align-items:center; background:var(--paper-dim); padding:18px 28px; border-top:2px dashed var(--line);}
+  .invoice-total-strip .amount{font-size:24px;}
+
+  .sign-strip{display:flex; gap:32px; padding:22px 28px 26px; border-top:1px solid var(--line); flex-wrap:wrap;}
+  .sign-block{flex:1; min-width:160px;}
+  .sign-name{font-family:'Fraunces',serif; font-size:18px; font-style:italic; border-bottom:1px solid var(--ink); padding-bottom:6px; margin-bottom:6px;}
+  .sign-title{font-size:11.5px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.4px;}
+
+  .close-x{background:transparent; border:none; color:var(--ink-soft); font-size:20px; cursor:pointer; line-height:1;}
+
+  .toolbar{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;}
+  .stat{background:var(--panel); border:1px solid var(--line-dark); border-radius:12px; padding:14px 16px;}
+  .stat .num{font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:500; color:var(--gold);}
+  .stat .label{font-size:12px; color:#C9BFD1; margin-top:2px;}
+
+  @media print{
+    body *{visibility:hidden;}
+    #printArea, #printArea *{visibility:visible;}
+    #printArea{position:absolute; top:0; left:0; width:100%;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="agency-block" onclick="showSettings()">
+      <h1 class="agency-name" id="agencyNameDisplay">Kasicore Pyar Agency</h1>
+      <div class="agency-tag" id="agencyTagDisplay">Influencer & brand campaign management · tap to edit details</div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="dashboard" class="active">Dashboard</button>
+      <button data-tab="invoices">Brand invoices</button>
+      <button data-tab="influencers">Influencer payouts</button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+  </header>
+
+  <div id="view"></div>
+
+</div>
+
+<script>
+const SHARED = false;
+let state = {
+  settings: { name: "Kasicore Pyar Agency", tagline: "Influencer & brand campaign management", email: "", phone: "", address: "", invoicePrefix: "KPA", founderName: "Priyanshi Tiwari", founderTitle: "Founder", cofounderName: "Jincy", cofounderTitle: "Co-founder" },
+  invoices: [],
+  payouts: []
+};
+
+async function loadState(){
+  try{ const r = await window.storage.get('agency-settings'); if(r) state.settings = JSON.parse(r.value); }catch(e){}
+  try{ const r = await window.storage.get('agency-invoices'); if(r) state.invoices = JSON.parse(r.value); }catch(e){}
+  try{ const r = await window.storage.get('agency-payouts'); if(r) state.payouts = JSON.parse(r.value); }catch(e){}
+  render();
+}
+async function saveSettings(){ try{ await window.storage.set('agency-settings', JSON.stringify(state.settings)); }catch(e){ console.error(e); } }
+async function saveInvoices(){ try{ await window.storage.set('agency-invoices', JSON.stringify(state.invoices)); }catch(e){ console.error(e); } }
+async function savePayouts(){ try{ await window.storage.set('agency-payouts', JSON.stringify(state.payouts)); }catch(e){ console.error(e); } }
+
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function fmt(n){ n = Number(n)||0; return '₹' + n.toLocaleString('en-IN', {maximumFractionDigits:0}); }
+function fmtDate(d){ if(!d) return ''; const dt = new Date(d); return dt.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}); }
+
+let activeTab = 'dashboard';
+let openInvoiceId = null;
+let openPayoutId = null;
+
+document.getElementById('tabs').addEventListener('click', (e)=>{
+  const b = e.target.closest('button[data-tab]');
+  if(!b) return;
+  activeTab = b.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active', x===b));
+  openInvoiceId = null;
+  openPayoutId = null;
+  render();
+});
+function showSettings(){
+  activeTab = 'settings';
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active', x.dataset.tab==='settings'));
+  render();
+}
+
+function render(){
+  document.getElementById('agencyNameDisplay').textContent = state.settings.name || 'Your Agency';
+  document.getElementById('agencyTagDisplay').textContent = state.settings.tagline || 'Tap to edit agency details';
+  const view = document.getElementById('view');
+  if(activeTab==='dashboard') view.innerHTML = renderDashboardTab();
+  else if(activeTab==='invoices') view.innerHTML = renderInvoicesTab();
+  else if(activeTab==='influencers') view.innerHTML = renderInfluencersTab();
+  else view.innerHTML = renderSettingsTab();
+  attachHandlers();
+}
+
+/* ---------------- DASHBOARD TAB ---------------- */
+function renderDashboardTab(){
+  const totalBilled = state.invoices.reduce((s,i)=>s+Number(i.amount||0),0);
+  const totalReceived = state.invoices.filter(i=>i.status==='paid').reduce((s,i)=>s+Number(i.amount||0),0);
+  const totalPendingFromBrands = state.invoices.filter(i=>i.status==='pending').reduce((s,i)=>s+Number(i.amount||0),0);
+  const totalPaidToInfluencers = state.payouts.filter(p=>p.status==='paid').reduce((s,p)=>s+Number(p.amount||0),0);
+  const totalOwedToInfluencers = state.payouts.filter(p=>p.status==='pending').reduce((s,p)=>s+Number(p.amount||0),0);
+  const netCash = totalReceived - totalPaidToInfluencers;
+  return `
+    <div class="panel">
+      <h2>Lifetime overview</h2>
+      <p class="sub">Every rupee billed, received, and paid out, across all campaigns you've logged here.</p>
+      <div class="grid3">
+        <div class="stat"><div class="num">${fmt(totalBilled)}</div><div class="label">Total billed to brands</div></div>
+        <div class="stat"><div class="num">${fmt(totalReceived)}</div><div class="label">Received from brands</div></div>
+        <div class="stat"><div class="num">${fmt(totalPendingFromBrands)}</div><div class="label">Pending from brands</div></div>
+        <div class="stat"><div class="num">${fmt(totalPaidToInfluencers)}</div><div class="label">Paid to influencers</div></div>
+        <div class="stat"><div class="num">${fmt(totalOwedToInfluencers)}</div><div class="label">Owed to influencers</div></div>
+        <div class="stat"><div class="num">${fmt(netCash)}</div><div class="label">Net cash (received − paid out)</div></div>
+      </div>
+      <div class="grid2" style="margin-top:14px;">
+        <div class="stat"><div class="num">${state.invoices.length}</div><div class="label">Invoices created</div></div>
+        <div class="stat"><div class="num">${state.payouts.length}</div><div class="label">Payouts created</div></div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- INVOICES TAB ---------------- */
+function renderInvoicesTab(){
+  if(openInvoiceId){
+    const inv = state.invoices.find(i=>i.id===openInvoiceId);
+    if(inv) return renderInvoiceDoc(inv);
+  }
+  return `
+    <div class="panel">
+      <h2>New brand invoice</h2>
+      <p class="sub">Fill in the campaign, what was delivered, and who you worked with — this becomes a shareable invoice.</p>
+      <div class="grid2">
+        <div class="field"><label>Brand / company name</label><input id="f_brand" placeholder="e.g. Nykaa"></div>
+        <div class="field"><label>Campaign name</label><input id="f_campaign" placeholder="e.g. Summer Glow Launch"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Brand contact person</label><input id="f_contact" placeholder="Name or phone"></div>
+        <div class="field"><label>Invoice date</label><input type="date" id="f_date" value="${new Date().toISOString().slice(0,10)}"></div>
+      </div>
+      <div class="field"><label>Brand email (to send the invoice to)</label><input type="email" id="f_email" placeholder="accounts@brand.com"></div>
+
+      <div class="field">
+        <label>Services / media used</label>
+        <div id="servicesList"></div>
+        <button class="btn ghost small" onclick="addListItem('servicesList','e.g. 2 Instagram reels, 1 YouTube integration')">+ Add item</button>
+      </div>
+
+      <div class="field">
+        <label>Deliverables provided</label>
+        <div id="deliverablesList"></div>
+        <button class="btn ghost small" onclick="addListItem('deliverablesList','e.g. Raw footage, edited reel, usage rights 30 days')">+ Add item</button>
+      </div>
+
+      <div class="field">
+        <label>Influencers / models used on this campaign</label>
+        <div id="talentList"></div>
+        <button class="btn ghost small" onclick="addListItem('talentList','e.g. Riya Sharma — @riya.creates')">+ Add influencer</button>
+      </div>
+
+      <div class="field"><label>Campaign results / what we learned</label><textarea id="f_learnings" placeholder="Reach, engagement, what worked, what to improve next time..."></textarea></div>
+
+      <div class="grid2">
+        <div class="field"><label>Amount to bill (₹)</label><input type="number" id="f_amount" placeholder="0"></div>
+        <div class="field"><label>Payment status</label>
+          <select id="f_status"><option value="pending">Pending</option><option value="paid">Paid</option></select>
+        </div>
+      </div>
+
+      <button class="btn gold" onclick="createInvoice()">Create invoice</button>
+    </div>
+
+    <div class="panel">
+      <h2>Saved invoices</h2>
+      <p class="sub">${state.invoices.length} invoice${state.invoices.length===1?'':'s'} on file</p>
+      ${state.invoices.length===0 ? `<div class="empty">No invoices yet. Create your first one above.</div>` :
+        state.invoices.slice().reverse().map(inv=>`
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <p class="card-title">${esc(inv.brand)} <span style="color:var(--ink-soft); font-weight:400;">— ${esc(inv.campaign)}</span></p>
+                <p class="card-meta">${fmtDate(inv.date)} · ${(inv.talent||[]).length} influencer${(inv.talent||[]).length===1?'':'s'} · <span class="tag ${inv.status}">${inv.status}</span></p>
+              </div>
+              <div style="text-align:right;">
+                <div class="amount">${fmt(inv.amount)}</div>
+                <div class="toolbar" style="margin-top:8px; justify-content:flex-end;">
+                  <button class="btn ghost small" onclick="openInvoiceId='${inv.id}'; render();">View</button>
+                  <button class="btn ghost small" onclick="deleteInvoice('${inv.id}')">Delete</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+    </div>
+  `;
+}
+
+let pendingLists = { servicesList: [], deliverablesList: [], talentList: [] };
+function addListItem(listId, placeholder){
+  pendingLists[listId].push('');
+  renderPendingList(listId, placeholder);
+}
+function renderPendingList(listId, placeholder){
+  const el = document.getElementById(listId);
+  el.innerHTML = pendingLists[listId].map((v,idx)=>`
+    <div class="listrow">
+      <input value="${esc(v)}" placeholder="${placeholder}" oninput="pendingLists['${listId}'][${idx}]=this.value">
+      <button class="btn ghost icon" onclick="pendingLists['${listId}'].splice(${idx},1); renderPendingList('${listId}','${placeholder}')">×</button>
+    </div>`).join('');
+}
+
+function createInvoice(){
+  const brand = document.getElementById('f_brand').value.trim();
+  const campaign = document.getElementById('f_campaign').value.trim();
+  if(!brand){ alert('Add a brand or company name first.'); return; }
+  const inv = {
+    id: uid(),
+    number: (state.settings.invoicePrefix||'INV') + '-' + String(state.invoices.length+1).padStart(3,'0'),
+    brand, campaign,
+    contact: document.getElementById('f_contact').value.trim(),
+    email: document.getElementById('f_email').value.trim(),
+    date: document.getElementById('f_date').value,
+    services: pendingLists.servicesList.filter(x=>x.trim()),
+    deliverables: pendingLists.deliverablesList.filter(x=>x.trim()),
+    talent: pendingLists.talentList.filter(x=>x.trim()),
+    learnings: document.getElementById('f_learnings').value.trim(),
+    amount: Number(document.getElementById('f_amount').value)||0,
+    status: document.getElementById('f_status').value
+  };
+  state.invoices.push(inv);
+  pendingLists = { servicesList: [], deliverablesList: [], talentList: [] };
+  saveInvoices();
+  openInvoiceId = inv.id;
+  render();
+}
+function emailAndDownload(id){
+  const inv = state.invoices.find(i=>i.id===id);
+  if(!inv || !inv.email){ alert('Add a brand email to this invoice first.'); return; }
+  const subject = `Invoice ${inv.number} — ${state.settings.name}`;
+  const lines = [
+    `Hi ${inv.contact||'there'},`, '',
+    `Please find the invoice for "${inv.campaign||'our campaign'}" below.`,
+    `Invoice number: ${inv.number}`,
+    `Date: ${fmtDate(inv.date)}`,
+    `Amount due: ${fmt(inv.amount)}`, '',
+    `A PDF copy is downloading on our end now — happy to resend if needed.`, '',
+    `Thanks,`,
+    `${state.settings.name}`
+  ];
+  const mailto = `mailto:${encodeURIComponent(inv.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
+  window.location.href = mailto;
+  setTimeout(()=>window.print(), 400);
+}
+function deleteInvoice(id){
+  if(!confirm('Delete this invoice?')) return;
+  state.invoices = state.invoices.filter(i=>i.id!==id);
+  saveInvoices(); render();
+}
+
+function renderInvoiceDoc(inv){
+  return `
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <div style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center; background:var(--paper-dim);">
+        <button class="btn ghost small" onclick="openInvoiceId=null; render();">← Back to invoices</button>
+        <div class="toolbar" style="margin:0;">
+          ${inv.email? `<button class="btn gold small" onclick="emailAndDownload('${inv.id}')">Email to brand & download PDF</button>` : `<span class="card-meta" style="align-self:center;">Add a brand email above to enable sending</span>`}
+          <button class="btn ghost small" onclick="window.print()">Print / save as PDF</button>
+        </div>
+      </div>
+      <div id="printArea">
+      <div class="invoice-doc" style="border-radius:0; border:none;">
+        <div class="invoice-head">
+          <div class="invoice-head-row">
+            <div>
+              <div class="invoice-agency serif">${esc(state.settings.name)}</div>
+              <div style="color:var(--ink-soft); font-size:13px; margin-top:4px;">${esc(state.settings.tagline||'')}</div>
+              <div style="color:var(--ink-soft); font-size:12.5px; margin-top:6px;">${esc(state.settings.email||'')} ${state.settings.phone? ' · '+esc(state.settings.phone):''}</div>
+            </div>
+            <div class="invoice-no">
+              <div>Invoice ${esc(inv.number)}</div>
+              <div style="margin-top:4px;">${fmtDate(inv.date)}</div>
+              <div style="margin-top:8px;"><span class="tag ${inv.status}">${inv.status}</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="invoice-body">
+          <div class="invoice-section">
+            <h4>Billed to</h4>
+            <div style="font-size:15px; font-weight:600;">${esc(inv.brand)}</div>
+            <div style="font-size:13.5px; color:var(--ink-soft);">${esc(inv.campaign||'')}${inv.contact? ' · '+esc(inv.contact):''}${inv.email? ' · '+esc(inv.email):''}</div>
+          </div>
+          ${inv.services && inv.services.length? `<div class="invoice-section"><h4>Services / media used</h4><ul>${inv.services.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`:''}
+          ${inv.deliverables && inv.deliverables.length? `<div class="invoice-section"><h4>Deliverables provided</h4><ul>${inv.deliverables.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`:''}
+          ${inv.talent && inv.talent.length? `<div class="invoice-section"><h4>Influencers / models on this campaign</h4><ul>${inv.talent.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`:''}
+          ${inv.learnings? `<div class="invoice-section"><h4>Campaign results / learnings</h4><div style="font-size:14px; line-height:1.7;">${esc(inv.learnings)}</div></div>`:''}
+        </div>
+        <div class="invoice-total-strip">
+          <div style="font-size:13px; color:var(--ink-soft);">Total amount</div>
+          <div class="amount">${fmt(inv.amount)}</div>
+        </div>
+        ${signatureBlock()}
+      </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- INFLUENCER PAYOUTS TAB ---------------- */
+function renderInfluencersTab(){
+  if(openPayoutId){
+    const p = state.payouts.find(x=>x.id===openPayoutId);
+    if(p) return renderPayoutDoc(p);
+  }
+  return `
+    <div class="panel">
+      <h2>New influencer payout</h2>
+      <p class="sub">Fill in who you worked with, what they delivered, and what they're owed — this becomes a shareable payout statement.</p>
+      <div class="grid2">
+        <div class="field"><label>Influencer / model name</label><input id="p_name" placeholder="e.g. Riya Sharma"></div>
+        <div class="field"><label>Campaign name</label><input id="p_campaign" placeholder="e.g. Summer Glow Launch"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Phone number</label><input id="p_phone" placeholder="+91 98765 43210"></div>
+        <div class="field"><label>Date</label><input type="date" id="p_date" value="${new Date().toISOString().slice(0,10)}"></div>
+      </div>
+      <div class="field"><label>Email (to send the payout to)</label><input type="email" id="p_email" placeholder="riya@example.com"></div>
+
+      <div class="field"><label>What they gave</label><input id="p_given" placeholder="e.g. 2 Instagram reels, 1 story"></div>
+      <div class="field"><label>Note (optional)</label><input id="p_note" placeholder="Anything else worth recording"></div>
+
+      <div class="grid2">
+        <div class="field"><label>Amount owed (₹)</label><input type="number" id="p_amount" placeholder="0"></div>
+        <div class="field"><label>Payment status</label>
+          <select id="p_status"><option value="pending">Pending</option><option value="paid">Paid</option></select>
+        </div>
+      </div>
+
+      <button class="btn gold" onclick="createPayout()">Create payout</button>
+    </div>
+
+    <div class="panel">
+      <h2>Saved payouts</h2>
+      <p class="sub">${state.payouts.length} payout${state.payouts.length===1?'':'s'} on file</p>
+      ${state.payouts.length===0 ? `<div class="empty">No payouts yet. Create your first one above.</div>` :
+        state.payouts.slice().reverse().map(p=>`
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <p class="card-title">${esc(p.name)} <span style="color:var(--ink-soft); font-weight:400;">— ${esc(p.campaign)}</span></p>
+                <p class="card-meta">${fmtDate(p.date)} · ${esc(p.given||'')} · <span class="tag ${p.status}">${p.status}</span></p>
+              </div>
+              <div style="text-align:right;">
+                <div class="amount">${fmt(p.amount)}</div>
+                <div class="toolbar" style="margin-top:8px; justify-content:flex-end;">
+                  <button class="btn ghost small" onclick="openPayoutId='${p.id}'; render();">View</button>
+                  <button class="btn ghost small" onclick="deletePayout('${p.id}')">Delete</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+    </div>
+  `;
+}
+
+function createPayout(){
+  const name = document.getElementById('p_name').value.trim();
+  const campaign = document.getElementById('p_campaign').value.trim();
+  if(!name){ alert('Add the influencer or model name first.'); return; }
+  const p = {
+    id: uid(),
+    number: 'PAY-' + String(state.payouts.length+1).padStart(3,'0'),
+    name, campaign,
+    phone: document.getElementById('p_phone').value.trim(),
+    email: document.getElementById('p_email').value.trim(),
+    date: document.getElementById('p_date').value,
+    given: document.getElementById('p_given').value.trim(),
+    note: document.getElementById('p_note').value.trim(),
+    amount: Number(document.getElementById('p_amount').value)||0,
+    status: document.getElementById('p_status').value
+  };
+  state.payouts.push(p);
+  savePayouts();
+  openPayoutId = p.id;
+  render();
+}
+function deletePayout(id){
+  if(!confirm('Delete this payout?')) return;
+  state.payouts = state.payouts.filter(p=>p.id!==id);
+  savePayouts(); render();
+}
+
+function renderPayoutDoc(p){
+  return `
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <div style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center; background:var(--paper-dim); flex-wrap:wrap; gap:10px;">
+        <button class="btn ghost small" onclick="openPayoutId=null; render();">← Back to payouts</button>
+        <div class="toolbar" style="margin:0;">
+          ${p.email? `<button class="btn gold small" onclick="emailAndDownloadPayout('${p.id}')">Email to influencer & download PDF</button>` : `<span class="card-meta" style="align-self:center;">Add an email above to enable sending</span>`}
+          <button class="btn ghost small" onclick="window.print()">Print / save as PDF</button>
+        </div>
+      </div>
+      <div id="printArea">
+      <div class="invoice-doc" style="border-radius:0; border:none;">
+        <div class="invoice-head">
+          <div class="invoice-head-row">
+            <div>
+              <div class="invoice-agency serif">${esc(state.settings.name)}</div>
+              <div style="color:var(--ink-soft); font-size:13px; margin-top:4px;">${esc(state.settings.tagline||'')}</div>
+              <div style="color:var(--ink-soft); font-size:12.5px; margin-top:6px;">${esc(state.settings.email||'')} ${state.settings.phone? ' · '+esc(state.settings.phone):''}</div>
+            </div>
+            <div class="invoice-no">
+              <div>Payout ${esc(p.number)}</div>
+              <div style="margin-top:4px;">${fmtDate(p.date)}</div>
+              <div style="margin-top:8px;"><span class="tag ${p.status}">${p.status}</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="invoice-body">
+          <div class="invoice-section">
+            <h4>Payable to</h4>
+            <div style="font-size:15px; font-weight:600;">${esc(p.name)}</div>
+            <div style="font-size:13.5px; color:var(--ink-soft);">${esc(p.campaign||'')}${p.phone? ' · '+esc(p.phone):''}${p.email? ' · '+esc(p.email):''}</div>
+          </div>
+          ${p.given? `<div class="invoice-section"><h4>What they gave</h4><div style="font-size:14px; line-height:1.7;">${esc(p.given)}</div></div>`:''}
+          ${p.note? `<div class="invoice-section"><h4>Note</h4><div style="font-size:14px; line-height:1.7;">${esc(p.note)}</div></div>`:''}
+        </div>
+        <div class="invoice-total-strip">
+          <div style="font-size:13px; color:var(--ink-soft);">Amount owed</div>
+          <div class="amount">${fmt(p.amount)}</div>
+        </div>
+        ${signatureBlock()}
+      </div>
+      </div>
+    </div>
+  `;
+}
+
+function emailAndDownloadPayout(id){
+  const p = state.payouts.find(x=>x.id===id);
+  if(!p || !p.email){ alert('Add an email for this payout first.'); return; }
+  const subject = `Payout ${p.number} — ${state.settings.name}`;
+  const lines = [
+    `Hi ${p.name},`, '',
+    `Here's the payout for "${p.campaign||'our campaign'}".`,
+    `Payout number: ${p.number}`,
+    `Date: ${fmtDate(p.date)}`,
+    `Amount: ${fmt(p.amount)}`, '',
+    `A PDF copy is downloading on our end now — happy to resend if needed.`, '',
+    `Thanks,`,
+    `${state.settings.name}`
+  ];
+  const mailto = `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
+  window.location.href = mailto;
+  setTimeout(()=>window.print(), 400);
+}
+
+/* ---------------- SETTINGS TAB ---------------- */
+function renderSettingsTab(){
+  const s = state.settings;
+  return `
+    <div class="panel">
+      <h2>Agency details</h2>
+      <p class="sub">This appears at the top of every invoice you create.</p>
+      <div class="grid2">
+        <div class="field"><label>Agency name</label><input id="s_name" value="${esc(s.name)}"></div>
+        <div class="field"><label>Tagline</label><input id="s_tag" value="${esc(s.tagline||'')}"></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label>Email</label><input id="s_email" value="${esc(s.email||'')}"></div>
+        <div class="field"><label>Phone</label><input id="s_phone" value="${esc(s.phone||'')}"></div>
+        <div class="field"><label>Invoice number prefix</label><input id="s_prefix" value="${esc(s.invoicePrefix||'')}"></div>
+      </div>
+      <div class="field"><label>Address (optional)</label><textarea id="s_address">${esc(s.address||'')}</textarea></div>
+      <h2 style="margin-top:22px;">Signatures on invoices</h2>
+      <p class="sub">Shown at the bottom of every downloaded invoice and payout statement.</p>
+      <div class="grid2">
+        <div class="field"><label>Founder name</label><input id="s_founder_name" value="${esc(s.founderName||'')}"></div>
+        <div class="field"><label>Founder title</label><input id="s_founder_title" value="${esc(s.founderTitle||'Founder')}"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Co-founder name</label><input id="s_cofounder_name" value="${esc(s.cofounderName||'')}"></div>
+        <div class="field"><label>Co-founder title</label><input id="s_cofounder_title" value="${esc(s.cofounderTitle||'Co-founder')}"></div>
+      </div>
+      <button class="btn gold" onclick="saveSettingsForm()">Save details</button>
+    </div>
+  `;
+}
+function saveSettingsForm(){
+  state.settings.name = document.getElementById('s_name').value.trim() || 'Your Agency';
+  state.settings.tagline = document.getElementById('s_tag').value.trim();
+  state.settings.email = document.getElementById('s_email').value.trim();
+  state.settings.phone = document.getElementById('s_phone').value.trim();
+  state.settings.invoicePrefix = document.getElementById('s_prefix').value.trim() || 'INV';
+  state.settings.address = document.getElementById('s_address').value.trim();
+  state.settings.founderName = document.getElementById('s_founder_name').value.trim();
+  state.settings.founderTitle = document.getElementById('s_founder_title').value.trim();
+  state.settings.cofounderName = document.getElementById('s_cofounder_name').value.trim();
+  state.settings.cofounderTitle = document.getElementById('s_cofounder_title').value.trim();
+  saveSettings(); render();
+}
+
+function attachHandlers(){}
+function esc(s){ if(s===undefined||s===null) return ''; return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function signatureBlock(){
+  const s = state.settings;
+  if(!s.founderName && !s.cofounderName) return '';
+  return `
+    <div class="sign-strip">
+      ${s.founderName? `<div class="sign-block"><div class="sign-name">${esc(s.founderName)}</div><div class="sign-title">${esc(s.founderTitle||'Founder')}</div></div>`:''}
+      ${s.cofounderName? `<div class="sign-block"><div class="sign-name">${esc(s.cofounderName)}</div><div class="sign-title">${esc(s.cofounderTitle||'Co-founder')}</div></div>`:''}
+    </div>
+  `;
+}
+
+loadState();
+</script>
+</body>
+</html>
