@@ -571,13 +571,13 @@ function renderEmployeesTab(){
       </div>
       <div class="grid3">
         <div class="field"><label>Advance amount (₹)</label><input type="number" id="e_advance" placeholder="0"></div>
-        <div class="field"><label>Pending amount (₹)</label><input type="number" id="e_pending" placeholder="0"></div>
+        <div class="field"><label>Amount to be paid (₹)</label><input type="number" id="e_pending" placeholder="0"></div>
         <div class="field"><label>Amount (₹)</label><input type="number" id="e_amount" placeholder="0"></div>
       </div>
       <div class="field">
         <label>What is this amount?</label>
         <div class="toolbar" style="margin-top:0;">
-          <button type="button" class="btn toggle active" id="e_toggle_pending" onclick="setEmployeeAmountType('pending')">Pending amount</button>
+          <button type="button" class="btn toggle active" id="e_toggle_pending" onclick="setEmployeeAmountType('pending')">Amount to be paid</button>
           <button type="button" class="btn toggle" id="e_toggle_final" onclick="setEmployeeAmountType('final')">Final amount</button>
         </div>
       </div>
@@ -595,11 +595,11 @@ function renderEmployeesTab(){
             <div class="card-top">
               <div>
                 <p class="card-title">${esc(e.name)} <span style="color:var(--ink-soft); font-weight:400;">— ${esc(e.position||'')}</span></p>
-                <p class="card-meta">${esc(e.number||'')} · Joined ${fmtDate(e.date)} · Advance ${fmt(e.advanceAmount)} · Pending ${fmt(e.pendingAmount)}</p>
+                <p class="card-meta">${esc(e.number||'')} · Joined ${fmtDate(e.date)} · Advance ${fmt(e.advanceAmount)} · To be paid ${fmt(e.pendingAmount)}</p>
               </div>
               <div style="text-align:right;">
                 <div class="amount">${fmt(e.amount)}</div>
-                <div class="card-meta"><span class="tag ${e.amountType==='final'?'paid':'pending'}">${e.amountType==='final'?'final amount':'pending amount'}</span></div>
+                <div class="card-meta"><span class="tag ${e.amountType==='final'?'paid':'pending'}">${e.advanceAmount>0? 'advance payment' : (e.amountType==='final'?'final amount':'amount to be paid')}</span></div>
                 <div class="toolbar" style="margin-top:8px; justify-content:flex-end;">
                   <button class="btn ghost small" onclick="openEmployeeId='${e.id}'; render();">View</button>
                   <button class="btn ghost small" onclick="deleteEmployee('${e.id}')">Delete</button>
@@ -647,7 +647,8 @@ function deleteEmployee(id){
 }
 
 function renderEmployeeDoc(e){
-  const amountLabel = e.amountType==='final'? 'Final amount' : 'Pending amount';
+  const amountLabel = e.amountType==='final'? 'Final amount' : 'Amount to be paid';
+  const headTagLabel = e.advanceAmount>0 ? 'Advance payment' : amountLabel;
   return `
     <div class="panel" style="padding:0; overflow:hidden;">
       <div style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center; background:var(--paper-dim); flex-wrap:wrap; gap:10px;">
@@ -669,7 +670,7 @@ function renderEmployeeDoc(e){
             <div class="invoice-no">
               <div>${esc(e.number||'')}</div>
               <div style="margin-top:4px;">Joined ${fmtDate(e.date)}</div>
-              <div style="margin-top:8px;"><span class="tag ${e.amountType==='final'?'paid':'pending'}">${amountLabel}</span></div>
+              <div style="margin-top:8px;"><span class="tag ${e.amountType==='final'?'paid':'pending'}">${headTagLabel}</span></div>
             </div>
           </div>
         </div>
@@ -683,7 +684,7 @@ function renderEmployeeDoc(e){
             <h4>Amounts</h4>
             <ul>
               <li>Advance amount — ${fmt(e.advanceAmount)}</li>
-              <li>Pending amount — ${fmt(e.pendingAmount)}</li>
+              <li>Amount to be paid — ${fmt(e.pendingAmount)}</li>
               <li>${amountLabel} — ${fmt(e.amount)}</li>
             </ul>
           </div>
