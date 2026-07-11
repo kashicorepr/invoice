@@ -127,6 +127,7 @@
       <button data-tab="dashboard" class="active">Dashboard</button>
       <button data-tab="invoices">Brand invoices</button>
       <button data-tab="influencers">Influencer payouts</button>
+      <button data-tab="employees">Employees</button>
       <button data-tab="settings">Settings</button>
     </nav>
   </header>
@@ -140,18 +141,21 @@ const SHARED = false;
 let state = {
   settings: { name: "Kasicore Pyar Agency", tagline: "Influencer & brand campaign management", email: "", phone: "", address: "", invoicePrefix: "KPA", founderName: "Priyanshi Tiwari", founderTitle: "Founder", cofounderName: "Jincy", cofounderTitle: "Co-founder" },
   invoices: [],
-  payouts: []
+  payouts: [],
+  employees: []
 };
 
 async function loadState(){
   try{ const r = await window.storage.get('agency-settings'); if(r) state.settings = JSON.parse(r.value); }catch(e){}
   try{ const r = await window.storage.get('agency-invoices'); if(r) state.invoices = JSON.parse(r.value); }catch(e){}
   try{ const r = await window.storage.get('agency-payouts'); if(r) state.payouts = JSON.parse(r.value); }catch(e){}
+  try{ const r = await window.storage.get('agency-employees'); if(r) state.employees = JSON.parse(r.value); }catch(e){}
   render();
 }
 async function saveSettings(){ try{ await window.storage.set('agency-settings', JSON.stringify(state.settings)); }catch(e){ console.error(e); } }
 async function saveInvoices(){ try{ await window.storage.set('agency-invoices', JSON.stringify(state.invoices)); }catch(e){ console.error(e); } }
 async function savePayouts(){ try{ await window.storage.set('agency-payouts', JSON.stringify(state.payouts)); }catch(e){ console.error(e); } }
+async function saveEmployees(){ try{ await window.storage.set('agency-employees', JSON.stringify(state.employees)); }catch(e){ console.error(e); } }
 
 function uid(){ return Math.random().toString(36).slice(2,9); }
 function fmt(n){ n = Number(n)||0; return '₹' + n.toLocaleString('en-IN', {maximumFractionDigits:0}); }
@@ -160,6 +164,7 @@ function fmtDate(d){ if(!d) return ''; const dt = new Date(d); return dt.toLocal
 let activeTab = 'dashboard';
 let openInvoiceId = null;
 let openPayoutId = null;
+let openEmployeeId = null;
 
 document.getElementById('tabs').addEventListener('click', (e)=>{
   const b = e.target.closest('button[data-tab]');
@@ -168,6 +173,7 @@ document.getElementById('tabs').addEventListener('click', (e)=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active', x===b));
   openInvoiceId = null;
   openPayoutId = null;
+  openEmployeeId = null;
   render();
 });
 function showSettings(){
@@ -183,6 +189,7 @@ function render(){
   if(activeTab==='dashboard') view.innerHTML = renderDashboardTab();
   else if(activeTab==='invoices') view.innerHTML = renderInvoicesTab();
   else if(activeTab==='influencers') view.innerHTML = renderInfluencersTab();
+  else if(activeTab==='employees') view.innerHTML = renderEmployeesTab();
   else view.innerHTML = renderSettingsTab();
   attachHandlers();
 }
@@ -194,6 +201,8 @@ function renderDashboardTab(){
   const totalPendingFromBrands = state.invoices.filter(i=>i.status==='pending').reduce((s,i)=>s+Number(i.amount||0),0);
   const totalPaidToInfluencers = state.payouts.filter(p=>p.status==='paid').reduce((s,p)=>s+Number(p.amount||0),0);
   const totalOwedToInfluencers = state.payouts.filter(p=>p.status==='pending').reduce((s,p)=>s+Number(p.amount||0),0);
+  const totalAdvancesGiven = state.employees.reduce((s,e)=>s+Number(e.advanceAmount||0),0);
+  const totalPendingSalary = state.employees.reduce((s,e)=>s+Number(e.pendingAmount||0),0);
   const netCash = totalReceived - totalPaidToInfluencers;
   return `
     <div class="panel">
@@ -206,10 +215,13 @@ function renderDashboardTab(){
         <div class="stat"><div class="num">${fmt(totalPaidToInfluencers)}</div><div class="label">Paid to influencers</div></div>
         <div class="stat"><div class="num">${fmt(totalOwedToInfluencers)}</div><div class="label">Owed to influencers</div></div>
         <div class="stat"><div class="num">${fmt(netCash)}</div><div class="label">Net cash (received − paid out)</div></div>
+        <div class="stat"><div class="num">${fmt(totalAdvancesGiven)}</div><div class="label">Employee advances given</div></div>
+        <div class="stat"><div class="num">${fmt(totalPendingSalary)}</div><div class="label">Employee salary pending</div></div>
       </div>
-      <div class="grid2" style="margin-top:14px;">
+      <div class="grid3" style="margin-top:14px;">
         <div class="stat"><div class="num">${state.invoices.length}</div><div class="label">Invoices created</div></div>
         <div class="stat"><div class="num">${state.payouts.length}</div><div class="label">Payouts created</div></div>
+        <div class="stat"><div class="num">${state.employees.length}</div><div class="label">Employees on file</div></div>
       </div>
     </div>
   `;
@@ -548,6 +560,133 @@ function emailAndDownloadPayout(id){
   const mailto = `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
   window.location.href = mailto;
   setTimeout(()=>window.print(), 400);
+}
+
+/* ---------------- EMPLOYEES TAB ---------------- */
+function renderEmployeesTab(){
+  if(openEmployeeId){
+    const e = state.employees.find(x=>x.id===openEmployeeId);
+    if(e) return renderEmployeeDoc(e);
+  }
+  return `
+    <div class="panel">
+      <h2>Add employee record</h2>
+      <p class="sub">Track who's on the team, what they've drawn as advance, and what's still owed or paid.</p>
+      <div class="grid2">
+        <div class="field"><label>Employee name</label><input id="e_name" placeholder="e.g. Aman Verma"></div>
+        <div class="field"><label>Employee number</label><input id="e_number" placeholder="e.g. EMP-004"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Position in company</label><input id="e_position" placeholder="e.g. Content Editor"></div>
+        <div class="field"><label>Employed date</label><input type="date" id="e_date"></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label>Advance amount (₹)</label><input type="number" id="e_advance" placeholder="0"></div>
+        <div class="field"><label>Pending amount (₹)</label><input type="number" id="e_pending" placeholder="0"></div>
+        <div class="field"><label>Final / paid amount (₹)</label><input type="number" id="e_final" placeholder="0"></div>
+      </div>
+      <div class="field"><label>Note (optional)</label><input id="e_note" placeholder="Anything else worth recording"></div>
+
+      <button class="btn gold" onclick="createEmployee()">Save employee record</button>
+    </div>
+
+    <div class="panel">
+      <h2>Employees</h2>
+      <p class="sub">${state.employees.length} on file</p>
+      ${state.employees.length===0 ? `<div class="empty">No employees added yet.</div>` :
+        state.employees.slice().reverse().map(e=>`
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <p class="card-title">${esc(e.name)} <span style="color:var(--ink-soft); font-weight:400;">— ${esc(e.position||'')}</span></p>
+                <p class="card-meta">${esc(e.number||'')} · Joined ${fmtDate(e.date)} · Advance ${fmt(e.advanceAmount)} · Pending ${fmt(e.pendingAmount)}</p>
+              </div>
+              <div style="text-align:right;">
+                <div class="amount">${fmt(e.finalAmount)}</div>
+                <div class="card-meta">final / paid</div>
+                <div class="toolbar" style="margin-top:8px; justify-content:flex-end;">
+                  <button class="btn ghost small" onclick="openEmployeeId='${e.id}'; render();">View</button>
+                  <button class="btn ghost small" onclick="deleteEmployee('${e.id}')">Delete</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+    </div>
+  `;
+}
+
+function createEmployee(){
+  const name = document.getElementById('e_name').value.trim();
+  if(!name){ alert('Add the employee name first.'); return; }
+  const e = {
+    id: uid(),
+    name,
+    number: document.getElementById('e_number').value.trim(),
+    position: document.getElementById('e_position').value.trim(),
+    date: document.getElementById('e_date').value,
+    advanceAmount: Number(document.getElementById('e_advance').value)||0,
+    pendingAmount: Number(document.getElementById('e_pending').value)||0,
+    finalAmount: Number(document.getElementById('e_final').value)||0,
+    note: document.getElementById('e_note').value.trim()
+  };
+  state.employees.push(e);
+  saveEmployees();
+  openEmployeeId = e.id;
+  render();
+}
+function deleteEmployee(id){
+  if(!confirm('Delete this employee record?')) return;
+  state.employees = state.employees.filter(e=>e.id!==id);
+  saveEmployees(); render();
+}
+
+function renderEmployeeDoc(e){
+  return `
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <div style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center; background:var(--paper-dim); flex-wrap:wrap; gap:10px;">
+        <button class="btn ghost small" onclick="openEmployeeId=null; render();">← Back to employees</button>
+        <button class="btn ghost small" onclick="window.print()">Print / save as PDF</button>
+      </div>
+      <div id="printArea">
+      <div class="invoice-doc" style="border-radius:0; border:none;">
+        <div class="invoice-head">
+          <div class="invoice-head-row">
+            <div>
+              <div class="invoice-agency serif">${esc(state.settings.name)}</div>
+              <div style="color:var(--ink-soft); font-size:13px; margin-top:4px;">Employee record</div>
+            </div>
+            <div class="invoice-no">
+              <div>${esc(e.number||'')}</div>
+              <div style="margin-top:4px;">Joined ${fmtDate(e.date)}</div>
+            </div>
+          </div>
+        </div>
+        <div class="invoice-body">
+          <div class="invoice-section">
+            <h4>Employee</h4>
+            <div style="font-size:15px; font-weight:600;">${esc(e.name)}</div>
+            <div style="font-size:13.5px; color:var(--ink-soft);">${esc(e.position||'')}</div>
+          </div>
+          <div class="invoice-section">
+            <h4>Amounts</h4>
+            <ul>
+              <li>Advance amount — ${fmt(e.advanceAmount)}</li>
+              <li>Pending amount — ${fmt(e.pendingAmount)}</li>
+              <li>Final / paid amount — ${fmt(e.finalAmount)}</li>
+            </ul>
+          </div>
+          ${e.note? `<div class="invoice-section"><h4>Note</h4><div style="font-size:14px; line-height:1.7;">${esc(e.note)}</div></div>`:''}
+        </div>
+        <div class="invoice-total-strip">
+          <div style="font-size:13px; color:var(--ink-soft);">Final / paid amount</div>
+          <div class="amount">${fmt(e.finalAmount)}</div>
+        </div>
+        ${signatureBlock()}
+      </div>
+      </div>
+    </div>
+  `;
 }
 
 /* ---------------- SETTINGS TAB ---------------- */
