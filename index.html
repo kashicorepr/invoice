@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agency Invoice & Payout Tracker</title>
+<title>KASHI CORE PR AGENCY INVOICE</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap');
 
@@ -127,6 +127,7 @@
   .stat .num{font-family:'IBM Plex Mono',monospace; font-size:21px; font-weight:500; color:var(--gold); letter-spacing:-0.3px;}
   .stat .label{font-size:11.5px; color:#B7ADC3; margin-top:3px; letter-spacing:0.1px;}
 
+  @page{ margin:12mm; }
   @media print{
     body *{visibility:hidden;}
     #printArea, #printArea *{visibility:visible;}
@@ -149,6 +150,7 @@
       <button data-tab="invoices" class="active">Brand invoices</button>
       <button data-tab="influencers">Influencer payouts</button>
       <button data-tab="employees">Employees</button>
+      <button data-tab="letters">Joining letters</button>
     </nav>
   </header>
 
@@ -162,18 +164,21 @@ let state = {
   settings: { name: "KASHI CORE PR AGENCY", tagline: "Influencer & brand campaign management", email: "kashicorepr@gmail.com", phone: "9616090989", address: "Parshurampur Buddha Nagar Colony, Sarnath, Purani ITO, Varanasi", founderName: "Kunal.M", founderTitle: "Founder", cofounderName: "Shourya & Akash", cofounderTitle: "Co-founders" },
   invoices: [],
   payouts: [],
-  employees: []
+  employees: [],
+  letters: []
 };
 
 async function loadState(){
   try{ const r = await window.storage.get('agency-invoices'); if(r) state.invoices = JSON.parse(r.value); }catch(e){}
   try{ const r = await window.storage.get('agency-payouts'); if(r) state.payouts = JSON.parse(r.value); }catch(e){}
   try{ const r = await window.storage.get('agency-employees'); if(r) state.employees = JSON.parse(r.value); }catch(e){}
+  try{ const r = await window.storage.get('agency-letters'); if(r) state.letters = JSON.parse(r.value); }catch(e){}
   render();
 }
 async function saveInvoices(){ try{ await window.storage.set('agency-invoices', JSON.stringify(state.invoices)); }catch(e){ console.error(e); } }
 async function savePayouts(){ try{ await window.storage.set('agency-payouts', JSON.stringify(state.payouts)); }catch(e){ console.error(e); } }
 async function saveEmployees(){ try{ await window.storage.set('agency-employees', JSON.stringify(state.employees)); }catch(e){ console.error(e); } }
+async function saveLetters(){ try{ await window.storage.set('agency-letters', JSON.stringify(state.letters)); }catch(e){ console.error(e); } }
 
 function uid(){ return Math.random().toString(36).slice(2,9); }
 function fmt(n){ n = Number(n)||0; return '₹' + n.toLocaleString('en-IN', {maximumFractionDigits:0}); }
@@ -189,6 +194,7 @@ let activeTab = 'invoices';
 let openInvoiceId = null;
 let openPayoutId = null;
 let openEmployeeId = null;
+let openLetterId = null;
 
 document.getElementById('tabs').addEventListener('click', (e)=>{
   const b = e.target.closest('button[data-tab]');
@@ -198,6 +204,7 @@ document.getElementById('tabs').addEventListener('click', (e)=>{
   openInvoiceId = null;
   openPayoutId = null;
   openEmployeeId = null;
+  openLetterId = null;
   render();
 });
 function render(){
@@ -207,7 +214,8 @@ function render(){
   const view = document.getElementById('view');
   if(activeTab==='invoices') view.innerHTML = renderInvoicesTab();
   else if(activeTab==='influencers') view.innerHTML = renderInfluencersTab();
-  else view.innerHTML = renderEmployeesTab();
+  else if(activeTab==='employees') view.innerHTML = renderEmployeesTab();
+  else view.innerHTML = renderLettersTab();
   attachHandlers();
 }
 
@@ -571,7 +579,7 @@ function renderEmployeesTab(){
       </div>
       <div class="grid3">
         <div class="field"><label>Advance amount (₹)</label><input type="number" id="e_advance" placeholder="0"></div>
-        <div class="field"><label>Pending (₹)</label><input type="number" id="e_pending" placeholder="0"></div>
+        <div class="field"><label>Pending amount (₹)</label><input type="number" id="e_pending" placeholder="0"></div>
         <div class="field"><label>Amount (₹)</label><input type="number" id="e_amount" placeholder="0"></div>
       </div>
       <div class="field">
@@ -595,7 +603,7 @@ function renderEmployeesTab(){
             <div class="card-top">
               <div>
                 <p class="card-title">${esc(e.name)} <span style="color:var(--ink-soft); font-weight:400;">— ${esc(e.position||'')}</span></p>
-                <p class="card-meta">${esc(e.number||'')} · Joined ${fmtDate(e.date)} · Advance ${fmt(e.advanceAmount)} · To be paid ${fmt(e.pendingAmount)}</p>
+                <p class="card-meta">${esc(e.number||'')} · Joined ${fmtDate(e.date)} · Advance ${fmt(e.advanceAmount)} · Pending ${fmt(e.pendingAmount)}</p>
               </div>
               <div style="text-align:right;">
                 <div class="amount">${fmt(e.amount)}</div>
@@ -684,7 +692,7 @@ function renderEmployeeDoc(e){
             <h4>Amounts</h4>
             <ul>
               <li>Advance amount — ${fmt(e.advanceAmount)}</li>
-              <li>Amount to be paid — ${fmt(e.pendingAmount)}</li>
+              <li>Pending amount — ${fmt(e.pendingAmount)}</li>
               <li>${amountLabel} — ${fmt(e.amount)}</li>
             </ul>
           </div>
@@ -712,6 +720,112 @@ function signatureBlock(){
     <div class="sign-strip">
       ${s.founderName? `<div class="sign-block"><div class="sign-name">${esc(s.founderName)}</div><div class="sign-title">${esc(s.founderTitle||'Founder')}</div></div>`:''}
       ${s.cofounderName? `<div class="sign-block"><div class="sign-name">${esc(s.cofounderName)}</div><div class="sign-title">${esc(s.cofounderTitle||'Co-founder')}</div></div>`:''}
+    </div>
+  `;
+}
+
+/* ---------------- JOINING LETTERS TAB ---------------- */
+function renderLettersTab(){
+  if(openLetterId){
+    const l = state.letters.find(x=>x.id===openLetterId);
+    if(l) return renderLetterDoc(l);
+  }
+  return `
+    <div class="panel">
+      <h2>Generate a joining letter</h2>
+      <p class="sub">Just the name and their role — a professional joining letter is generated automatically.</p>
+      <div class="grid2">
+        <div class="field"><label>Employee name</label><input id="l_name" placeholder="e.g. Aman Verma"></div>
+        <div class="field"><label>Position in company</label><input id="l_position" placeholder="e.g. Content Editor"></div>
+      </div>
+      <div class="field"><label>Joining date</label><input type="date" id="l_date" value="${new Date().toISOString().slice(0,10)}"></div>
+
+      <button class="btn gold" onclick="createLetter()">Generate joining letter</button>
+    </div>
+
+    <div class="panel">
+      <h2>Saved joining letters</h2>
+      <p class="sub">${state.letters.length} on file</p>
+      ${state.letters.length===0 ? `<div class="empty">No joining letters yet.</div>` :
+        state.letters.slice().reverse().map(l=>`
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <p class="card-title">${esc(l.name)} <span style="color:var(--ink-soft); font-weight:400;">— ${esc(l.position||'')}</span></p>
+                <p class="card-meta">Joining date ${fmtDate(l.date)}</p>
+              </div>
+              <div class="toolbar" style="margin:0;">
+                <button class="btn ghost small" onclick="openLetterId='${l.id}'; render();">View</button>
+                <button class="btn ghost small" onclick="deleteLetter('${l.id}')">Delete</button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+    </div>
+  `;
+}
+
+function createLetter(){
+  const name = document.getElementById('l_name').value.trim();
+  const position = document.getElementById('l_position').value.trim();
+  if(!name || !position){ alert('Add both the name and position first.'); return; }
+  const l = {
+    id: uid(),
+    name, position,
+    date: document.getElementById('l_date').value
+  };
+  state.letters.push(l);
+  saveLetters();
+  openLetterId = l.id;
+  render();
+}
+function deleteLetter(id){
+  if(!confirm('Delete this joining letter?')) return;
+  state.letters = state.letters.filter(l=>l.id!==id);
+  saveLetters(); render();
+}
+
+function renderLetterDoc(l){
+  return `
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <div style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center; background:var(--paper-dim); flex-wrap:wrap; gap:10px;">
+        <button class="btn ghost small" onclick="openLetterId=null; render();">← Back to joining letters</button>
+        <button class="btn ghost small" onclick="window.print()">Print / save as PDF</button>
+      </div>
+      <div id="printArea">
+      <div class="invoice-doc" style="border-radius:0; border:none;">
+        <div class="watermark">KASHI CORE</div>
+        <div class="invoice-head">
+          <div class="invoice-head-row">
+            <div>
+              <div class="doc-eyebrow">Joining Letter</div>
+              <div class="invoice-agency serif">${esc(state.settings.name)}</div>
+              <div style="color:var(--ink-soft); font-size:13px; margin-top:4px;">${esc(state.settings.tagline||'')}</div>
+              <div style="color:var(--ink-soft); font-size:12.5px; margin-top:6px;">${esc(state.settings.email||'')} ${state.settings.phone? ' · '+esc(state.settings.phone):''}</div>
+              <div style="color:var(--ink-soft); font-size:12px; margin-top:2px;">${esc(state.settings.address||'')}</div>
+            </div>
+            <div class="invoice-no">
+              <div>${fmtDate(l.date)}</div>
+            </div>
+          </div>
+        </div>
+        <div class="invoice-body">
+          <div class="invoice-section">
+            <div style="font-size:15px; font-weight:600; margin-bottom:14px;">Dear ${esc(l.name)},</div>
+            <div style="font-size:14px; line-height:1.85;">
+              We are pleased to welcome you to ${esc(state.settings.name)}. Further to your application and our subsequent discussions, we are delighted to confirm your appointment as <strong>${esc(l.position)}</strong> with our organization, effective <strong>${fmtDate(l.date)}</strong>.
+              <br><br>
+              We are confident that your skills and experience will be a valuable addition to our team, and we look forward to a mutually rewarding association. During your time with us, you will be expected to uphold the standards, values, and confidentiality that define our agency's work with clients and partners.
+              <br><br>
+              Please treat this letter as formal confirmation of your joining. Should you have any questions regarding your role, responsibilities, or terms of engagement, please feel free to reach out to us directly.
+              <br><br>
+              Welcome aboard — we're glad to have you with us.
+            </div>
+          </div>
+        </div>
+        ${signatureBlock()}
+      </div>
+      </div>
     </div>
   `;
 }
