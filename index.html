@@ -115,6 +115,17 @@
   .invoice-total-strip .amount{font-size:23px;}
   .doc-footer{padding:14px 30px 20px; font-size:11px; color:var(--ink-soft); text-align:center; letter-spacing:0.2px;}
 
+  .welcome-banner{
+    margin:24px 30px; padding:20px 24px; border-radius:10px;
+    background:linear-gradient(120deg, rgba(214,166,60,0.14), rgba(214,166,60,0.05));
+    border:1px solid rgba(214,166,60,0.35); text-align:center;
+  }
+  .welcome-banner .headline{font-family:'Fraunces',serif; font-style:italic; font-weight:600; font-size:26px; color:var(--gold-dark);}
+  .welcome-banner .subline{font-size:12.5px; color:var(--ink-soft); margin-top:6px; letter-spacing:0.3px;}
+  .letter-role-chip{display:inline-block; margin-top:16px; padding:6px 16px; border-radius:999px; background:var(--ink); color:var(--paper); font-size:12px; font-weight:600; letter-spacing:0.3px;}
+  .letter-para{font-size:14px; line-height:1.9; margin-bottom:16px;}
+  .letter-para:last-child{margin-bottom:0;}
+
   .sign-strip{display:flex; gap:32px; padding:24px 30px 10px; flex-wrap:wrap;}
   .sign-block{flex:1; min-width:160px;}
   .sign-name{font-family:'Fraunces',serif; font-size:17px; font-style:italic; border-bottom:1px solid var(--ink); padding-bottom:6px; margin-bottom:6px;}
@@ -817,17 +828,25 @@ function renderLetterDoc(l){
             </div>
           </div>
         </div>
-        <div class="invoice-body">
+        <div class="welcome-banner">
+          <div class="headline">Welcome to the team, ${esc(l.name.split(' ')[0])}!</div>
+          <div class="subline">We're delighted to have you join ${esc(state.settings.name)}</div>
+          <div class="letter-role-chip">${esc(l.position)} · Joining ${fmtDate(l.date)}</div>
+        </div>
+        <div class="invoice-body" style="padding-top:0;">
           <div class="invoice-section">
             <div style="font-size:15px; font-weight:600; margin-bottom:14px;">Dear ${esc(l.name)},</div>
-            <div style="font-size:14px; line-height:1.85;">
+            <div class="letter-para">
               We are pleased to welcome you to ${esc(state.settings.name)}. Further to your application and our subsequent discussions, we are delighted to confirm your appointment as <strong>${esc(l.position)}</strong> with our organization, effective <strong>${fmtDate(l.date)}</strong>.
-              <br><br>
+            </div>
+            <div class="letter-para">
               We are confident that your skills and experience will be a valuable addition to our team, and we look forward to a mutually rewarding association. During your time with us, you will be expected to uphold the standards, values, and confidentiality that define our agency's work with clients and partners.
-              <br><br>
+            </div>
+            <div class="letter-para">
               Please treat this letter as formal confirmation of your joining. Should you have any questions regarding your role, responsibilities, or terms of engagement, please feel free to reach out to us directly.
-              <br><br>
-              Welcome aboard — we're glad to have you with us.
+            </div>
+            <div class="letter-para" style="font-style:italic; color:var(--gold-dark); font-weight:600;">
+              Welcome aboard — we're so glad to have you with us.
             </div>
           </div>
         </div>
