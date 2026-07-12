@@ -118,6 +118,7 @@
   .sign-strip{display:flex; gap:32px; padding:24px 30px 10px; flex-wrap:wrap;}
   .sign-block{flex:1; min-width:160px;}
   .sign-name{font-family:'Fraunces',serif; font-size:17px; font-style:italic; border-bottom:1px solid var(--ink); padding-bottom:6px; margin-bottom:6px;}
+  .sign-name.small{font-size:14px;}
   .sign-title{font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.5px; font-weight:600;}
 
   .close-x{background:transparent; border:none; color:var(--ink-soft); font-size:20px; cursor:pointer; line-height:1;}
@@ -151,6 +152,7 @@
       <button data-tab="influencers">Influencer payouts</button>
       <button data-tab="employees">Employees</button>
       <button data-tab="letters">Joining letters</button>
+      <button data-tab="agreements">Agreements</button>
     </nav>
   </header>
 
@@ -165,7 +167,8 @@ let state = {
   invoices: [],
   payouts: [],
   employees: [],
-  letters: []
+  letters: [],
+  agreements: []
 };
 
 async function loadState(){
@@ -173,12 +176,14 @@ async function loadState(){
   try{ const r = await window.storage.get('agency-payouts'); if(r) state.payouts = JSON.parse(r.value); }catch(e){}
   try{ const r = await window.storage.get('agency-employees'); if(r) state.employees = JSON.parse(r.value); }catch(e){}
   try{ const r = await window.storage.get('agency-letters'); if(r) state.letters = JSON.parse(r.value); }catch(e){}
+  try{ const r = await window.storage.get('agency-agreements'); if(r) state.agreements = JSON.parse(r.value); }catch(e){}
   render();
 }
 async function saveInvoices(){ try{ await window.storage.set('agency-invoices', JSON.stringify(state.invoices)); }catch(e){ console.error(e); } }
 async function savePayouts(){ try{ await window.storage.set('agency-payouts', JSON.stringify(state.payouts)); }catch(e){ console.error(e); } }
 async function saveEmployees(){ try{ await window.storage.set('agency-employees', JSON.stringify(state.employees)); }catch(e){ console.error(e); } }
 async function saveLetters(){ try{ await window.storage.set('agency-letters', JSON.stringify(state.letters)); }catch(e){ console.error(e); } }
+async function saveAgreements(){ try{ await window.storage.set('agency-agreements', JSON.stringify(state.agreements)); }catch(e){ console.error(e); } }
 
 function uid(){ return Math.random().toString(36).slice(2,9); }
 function fmt(n){ n = Number(n)||0; return '₹' + n.toLocaleString('en-IN', {maximumFractionDigits:0}); }
@@ -195,6 +200,7 @@ let openInvoiceId = null;
 let openPayoutId = null;
 let openEmployeeId = null;
 let openLetterId = null;
+let openAgreementId = null;
 
 document.getElementById('tabs').addEventListener('click', (e)=>{
   const b = e.target.closest('button[data-tab]');
@@ -205,6 +211,7 @@ document.getElementById('tabs').addEventListener('click', (e)=>{
   openPayoutId = null;
   openEmployeeId = null;
   openLetterId = null;
+  openAgreementId = null;
   render();
 });
 function render(){
@@ -215,7 +222,8 @@ function render(){
   if(activeTab==='invoices') view.innerHTML = renderInvoicesTab();
   else if(activeTab==='influencers') view.innerHTML = renderInfluencersTab();
   else if(activeTab==='employees') view.innerHTML = renderEmployeesTab();
-  else view.innerHTML = renderLettersTab();
+  else if(activeTab==='letters') view.innerHTML = renderLettersTab();
+  else view.innerHTML = renderAgreementsTab();
   attachHandlers();
 }
 
@@ -824,6 +832,153 @@ function renderLetterDoc(l){
           </div>
         </div>
         ${signatureBlock()}
+      </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- AGREEMENTS TAB ---------------- */
+function renderAgreementsTab(){
+  if(openAgreementId){
+    const a = state.agreements.find(x=>x.id===openAgreementId);
+    if(a) return renderAgreementDoc(a);
+  }
+  return `
+    <div class="panel">
+      <h2>Generate an employment agreement</h2>
+      <p class="sub">Name, role, and the term — a professional agreement is generated automatically.</p>
+      <div class="grid2">
+        <div class="field"><label>Employee name</label><input id="a_name" placeholder="e.g. Aman Verma"></div>
+        <div class="field"><label>Position in company</label><input id="a_position" placeholder="e.g. Content Editor"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Agreement term / period</label><input id="a_term" placeholder="e.g. 1 month, 3 months, 6 months probation"></div>
+        <div class="field"><label>Start date</label><input type="date" id="a_date" value="${new Date().toISOString().slice(0,10)}"></div>
+      </div>
+
+      <button class="btn gold" onclick="createAgreement()">Generate agreement</button>
+    </div>
+
+    <div class="panel">
+      <h2>Saved agreements</h2>
+      <p class="sub">${state.agreements.length} on file</p>
+      ${state.agreements.length===0 ? `<div class="empty">No agreements yet.</div>` :
+        state.agreements.slice().reverse().map(a=>`
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <p class="card-title">${esc(a.name)} <span style="color:var(--ink-soft); font-weight:400;">— ${esc(a.position||'')}</span></p>
+                <p class="card-meta">Term: ${esc(a.term||'')} · Starts ${fmtDate(a.date)}</p>
+              </div>
+              <div class="toolbar" style="margin:0;">
+                <button class="btn ghost small" onclick="openAgreementId='${a.id}'; render();">View</button>
+                <button class="btn ghost small" onclick="deleteAgreement('${a.id}')">Delete</button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+    </div>
+  `;
+}
+
+function createAgreement(){
+  const name = document.getElementById('a_name').value.trim();
+  const position = document.getElementById('a_position').value.trim();
+  const term = document.getElementById('a_term').value.trim();
+  if(!name || !term){ alert('Add the employee name and the agreement term first.'); return; }
+  const a = {
+    id: uid(),
+    name, position, term,
+    date: document.getElementById('a_date').value
+  };
+  state.agreements.push(a);
+  saveAgreements();
+  openAgreementId = a.id;
+  render();
+}
+function deleteAgreement(id){
+  if(!confirm('Delete this agreement?')) return;
+  state.agreements = state.agreements.filter(a=>a.id!==id);
+  saveAgreements(); render();
+}
+
+function roleResponsibilities(position){
+  const p = (position||'').toLowerCase();
+  if(p.includes('editor')) return "planning, editing, and publishing high-quality content across the Agency's platforms and client accounts";
+  if(p.includes('manager')) return "overseeing day-to-day operations, coordinating with team members and clients, and ensuring campaigns are delivered on time and to standard";
+  if(p.includes('design')) return "creating visual assets, graphics, and creative material required for client campaigns and internal branding";
+  if(p.includes('video')) return "shooting, editing, and delivering video content for client campaigns and social platforms";
+  if(p.includes('social')) return "planning and managing social media content, scheduling, and community engagement across client accounts";
+  if(p.includes('influencer')) return "identifying, coordinating, and managing relationships with influencers and creators for client campaigns";
+  if(p.includes('sales') || p.includes('business development')) return "identifying new business opportunities, building client relationships, and contributing to the Agency's growth";
+  if(p.includes('hr') || p.includes('human resource')) return "supporting recruitment, onboarding, and day-to-day people operations within the Agency";
+  if(p.includes('finance') || p.includes('account')) return "managing invoicing, payments, and financial record-keeping for the Agency";
+  if(p.includes('intern')) return "assisting the team across ongoing projects and campaigns, and learning the Agency's core processes";
+  if(p.includes('develop') || p.includes('tech')) return "building, maintaining, and improving the Agency's digital tools and systems";
+  if(p.includes('photograph')) return "planning and shooting photography for client campaigns, shoots, and events";
+  if(p.includes('copywrit') || p.includes('writer')) return "writing and refining copy for campaigns, captions, scripts, and client communication";
+  return "performing the duties associated with this role to the best of their ability, and supporting the Agency's ongoing client work";
+}
+
+function renderAgreementDoc(a){
+  const responsibilities = roleResponsibilities(a.position);
+  return `
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <div style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center; background:var(--paper-dim); flex-wrap:wrap; gap:10px;">
+        <button class="btn ghost small" onclick="openAgreementId=null; render();">← Back to agreements</button>
+        <button class="btn ghost small" onclick="window.print()">Print / save as PDF</button>
+      </div>
+      <div id="printArea">
+      <div class="invoice-doc" style="border-radius:0; border:none;">
+        <div class="watermark">KASHI CORE</div>
+        <div class="invoice-head">
+          <div class="invoice-head-row">
+            <div>
+              <div class="doc-eyebrow">Employment Agreement</div>
+              <div class="invoice-agency serif">${esc(state.settings.name)}</div>
+              <div style="color:var(--ink-soft); font-size:13px; margin-top:4px;">${esc(state.settings.tagline||'')}</div>
+              <div style="color:var(--ink-soft); font-size:12.5px; margin-top:6px;">${esc(state.settings.email||'')} ${state.settings.phone? ' · '+esc(state.settings.phone):''}</div>
+              <div style="color:var(--ink-soft); font-size:12px; margin-top:2px;">${esc(state.settings.address||'')}</div>
+            </div>
+            <div class="invoice-no">
+              <div>${fmtDate(a.date)}</div>
+            </div>
+          </div>
+        </div>
+        <div class="invoice-body">
+          <div class="invoice-section">
+            <div style="font-size:14px; line-height:1.85;">
+              This Employment Agreement is entered into between <strong>${esc(state.settings.name)}</strong>, located at ${esc(state.settings.address||'')}, and <strong>${esc(a.name)}</strong>, for the position of <strong>${esc(a.position||'the assigned role')}</strong>, effective from <strong>${fmtDate(a.date)}</strong>. In this role, ${esc(a.name)} will be primarily responsible for ${responsibilities}.
+            </div>
+          </div>
+          <div class="invoice-section">
+            <h4>1. Term</h4>
+            <div style="font-size:14px; line-height:1.85;">This Agreement shall remain in effect for a period of <strong>${esc(a.term)}</strong> from the effective date above, and may be renewed, extended, or reviewed by mutual written consent of both parties.</div>
+          </div>
+          <div class="invoice-section">
+            <h4>2. Role &amp; Responsibilities</h4>
+            <div style="font-size:14px; line-height:1.85;">As ${esc(a.position||'the assigned role')}, the Employee's core responsibilities will include ${responsibilities}, along with any other reasonable duties assigned by the Agency from time to time. The Employee agrees to carry out this role to the best of their ability and to act in the best interests of the Agency and its clients at all times.</div>
+          </div>
+          <div class="invoice-section">
+            <h4>3. Confidentiality</h4>
+            <div style="font-size:14px; line-height:1.85;">The Employee agrees to keep all client information, campaign details, business strategies, and internal records confidential, both during and after the term of this Agreement.</div>
+          </div>
+          <div class="invoice-section">
+            <h4>4. Termination</h4>
+            <div style="font-size:14px; line-height:1.85;">Either party may terminate this Agreement by providing written notice to the other, in line with the term specified above, or as otherwise mutually agreed.</div>
+          </div>
+          <div class="invoice-section">
+            <div style="font-size:14px; line-height:1.85;">By signing below, both parties confirm their agreement to the terms outlined above.</div>
+          </div>
+        </div>
+        ${signatureBlock()}
+        <div class="sign-strip" style="border-top:1px solid var(--line); padding-top:20px;">
+          <div class="sign-block" style="max-width:220px; flex:none;">
+            <div class="sign-name small">${esc(a.name)}</div>
+            <div class="sign-title">Employee — Signature</div>
+          </div>
+        </div>
       </div>
       </div>
     </div>
