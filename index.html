@@ -1262,14 +1262,9 @@ const LOCK_PASSWORD = 'kcpr';
   const lockPassword = document.getElementById('lockPassword');
   const lockError = document.getElementById('lockError');
 
-  let unlocked = false;
-  try{ unlocked = localStorage.getItem('kc_unlocked') === 'true'; }catch(e){}
-  if(unlocked){ lockScreen.style.display = 'none'; }
-
   lockForm.addEventListener('submit', (e)=>{
     e.preventDefault();
     if(lockPassword.value === LOCK_PASSWORD){
-      try{ localStorage.setItem('kc_unlocked', 'true'); }catch(e){}
       lockScreen.style.display = 'none';
     }else{
       lockError.style.display = 'block';
