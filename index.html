@@ -137,11 +137,12 @@
   .stat .num{font-family:'IBM Plex Mono',monospace; font-size:21px; font-weight:500; color:var(--gold); letter-spacing:-0.3px;}
   .stat .label{font-size:11.5px; color:#B7ADC3; margin-top:3px; letter-spacing:0.1px;}
 
-  @page{ margin:12mm; }
+  @page{ size:A4; margin:12mm; }
   @media print{
     body *{visibility:hidden;}
     #printArea, #printArea *{visibility:visible;}
     #printArea{position:absolute; top:0; left:0; width:100%;}
+    .invoice-doc{width:186mm; max-width:186mm; margin:0 auto;}
   }
 
   .check-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin-bottom:6px;}
@@ -219,12 +220,13 @@
 <script>
 const SHARED = false;
 let state = {
-  settings: { name: "KASHI CORE", tagline: "Influencer & brand campaign management", email: "kashicorepr@gmail.com", phone: "9616090989", address: "Parshurampur Buddha Nagar Colony, Sarnath, Purani ITO, Varanasi", founderName: "Priyanshu Tiwari", founderTitle: "Founder", cofounderName: "Shourya & Akash", cofounderTitle: "Co-founders" },
+  settings: { name: "KASHI CORE", tagline: "Influencer & brand campaign management", email: "kashicorepr@gmail.com", phone: "9616090989", address: "Parshurampur Buddha Nagar Colony, Sarnath, Purani ITO, Varanasi", founderName: "Priyanshu Tiwari", founderTitle: "Founder", cofounderName: "Shourya Badlani & Akash Patel", cofounderTitle: "Co-founders" },
   invoices: [],
   payouts: [],
   employees: [],
   letters: [],
-  agreements: []
+  agreements: [],
+  welcomes: []
 };
 
 async function loadState(){
@@ -233,6 +235,7 @@ async function loadState(){
   try{ const r = await window.storage.get('agency-employees'); if(r) state.employees = JSON.parse(r.value); }catch(e){}
   try{ const r = await window.storage.get('agency-letters'); if(r) state.letters = JSON.parse(r.value); }catch(e){}
   try{ const r = await window.storage.get('agency-agreements'); if(r) state.agreements = JSON.parse(r.value); }catch(e){}
+  try{ const r = await window.storage.get('agency-welcomes'); if(r) state.welcomes = JSON.parse(r.value); }catch(e){}
   render();
 }
 async function saveInvoices(){ try{ await window.storage.set('agency-invoices', JSON.stringify(state.invoices)); }catch(e){ console.error(e); } }
@@ -240,6 +243,7 @@ async function savePayouts(){ try{ await window.storage.set('agency-payouts', JS
 async function saveEmployees(){ try{ await window.storage.set('agency-employees', JSON.stringify(state.employees)); }catch(e){ console.error(e); } }
 async function saveLetters(){ try{ await window.storage.set('agency-letters', JSON.stringify(state.letters)); }catch(e){ console.error(e); } }
 async function saveAgreements(){ try{ await window.storage.set('agency-agreements', JSON.stringify(state.agreements)); }catch(e){ console.error(e); } }
+async function saveWelcomes(){ try{ await window.storage.set('agency-welcomes', JSON.stringify(state.welcomes)); }catch(e){ console.error(e); } }
 
 function uid(){ return Math.random().toString(36).slice(2,9); }
 function fmt(n){ n = Number(n)||0; return '₹' + n.toLocaleString('en-IN', {maximumFractionDigits:0}); }
@@ -257,7 +261,8 @@ let openPayoutId = null;
 let openEmployeeId = null;
 let openLetterId = null;
 let openAgreementId = null;
-let agreementFormKind = 'brand'; // 'brand' or 'employee' — which new-agreement form is showing
+let openWelcomeId = null;
+let agreementFormKind = 'brand'; // 'brand', 'employee', or 'welcome' — which new-agreement form is showing
 
 document.getElementById('tabs').addEventListener('click', (e)=>{
   const b = e.target.closest('button[data-tab]');
@@ -942,15 +947,20 @@ function renderAgreementsTab(){
     const a = state.agreements.find(x=>x.id===openAgreementId);
     if(a) return renderAgreementDoc(a);
   }
+  if(openWelcomeId){
+    const w = state.welcomes.find(x=>x.id===openWelcomeId);
+    if(w) return renderWelcomeDoc(w);
+  }
   return `
     <div class="panel">
       <h2>Generate an agreement</h2>
-      <p class="sub">Choose the type, fill in the details — a professional agreement is generated automatically.</p>
+      <p class="sub">Choose the type, fill in the details — a professional document is generated automatically.</p>
       <div class="kind-switch">
         <button class="btn toggle ${agreementFormKind==='brand'?'active':''} small" onclick="agreementFormKind='brand'; render();">Brand agreement</button>
         <button class="btn toggle ${agreementFormKind==='employee'?'active':''} small" onclick="agreementFormKind='employee'; render();">Employee agreement</button>
+        <button class="btn toggle ${agreementFormKind==='welcome'?'active':''} small" onclick="agreementFormKind='welcome'; render();">Welcome letter</button>
       </div>
-      ${agreementFormKind==='brand' ? renderBrandAgreementForm() : renderEmployeeAgreementForm()}
+      ${agreementFormKind==='brand' ? renderBrandAgreementForm() : agreementFormKind==='employee' ? renderEmployeeAgreementForm() : renderWelcomeForm()}
     </div>
 
     <div class="panel">
@@ -971,6 +981,130 @@ function renderAgreementsTab(){
             </div>
           </div>
         `).join('')}
+    </div>
+
+    <div class="panel">
+      <h2>Saved welcome letters</h2>
+      <p class="sub">${state.welcomes.length} on file</p>
+      ${state.welcomes.length===0 ? `<div class="empty">No welcome letters yet.</div>` :
+        state.welcomes.slice().reverse().map(w=>`
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <p class="card-title">${esc(w.brandName)}</p>
+                <p class="card-meta">${esc(w.brandAddress||'')} · ${fmtDate(w.date)}</p>
+              </div>
+              <div class="toolbar" style="margin:0;">
+                <button class="btn ghost small" onclick="openWelcomeId='${w.id}'; render();">View</button>
+                <button class="btn ghost small" onclick="deleteWelcome('${w.id}')">Delete</button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+    </div>
+  `;
+}
+
+function renderWelcomeForm(){
+  const brandNames = state.agreements.filter(x=>x.kind==='brand').map(x=>x.brandName).filter(Boolean);
+  return `
+      <div class="grid2">
+        <div class="field">
+          <label>Brand name</label>
+          <input id="w_brand" list="w_brand_list" placeholder="" oninput="autofillWelcomeAddress()">
+          <datalist id="w_brand_list">
+            ${brandNames.map(n=>`<option value="${esc(n)}">`).join('')}
+          </datalist>
+        </div>
+        <div class="field"><label>Brand address</label><input id="w_brand_address" placeholder="Auto-fills if this brand already has an agreement"></div>
+      </div>
+      <div class="field"><label>Date</label><input type="date" id="w_date" value="${new Date().toISOString().slice(0,10)}"></div>
+      <p class="print-hint" style="margin-top:-4px; margin-bottom:14px;">Tip: if you've already made a brand agreement for this brand, just type their name and the address fills in automatically.</p>
+      <button class="btn gold" onclick="createWelcomeLetter()">Generate welcome letter</button>
+  `;
+}
+
+function autofillWelcomeAddress(){
+  const nameInput = document.getElementById('w_brand');
+  const addrInput = document.getElementById('w_brand_address');
+  if(!nameInput || !addrInput) return;
+  const typed = nameInput.value.trim().toLowerCase();
+  if(!typed) return;
+  const match = state.agreements.find(x=>x.kind==='brand' && (x.brandName||'').trim().toLowerCase()===typed);
+  if(match && match.brandAddress){ addrInput.value = match.brandAddress; }
+}
+
+function createWelcomeLetter(){
+  const brandName = document.getElementById('w_brand').value.trim();
+  const brandAddress = document.getElementById('w_brand_address').value.trim();
+  const date = document.getElementById('w_date').value;
+  if(!brandName){ alert('Add the brand name first.'); return; }
+  const w = { id: uid(), brandName, brandAddress, date };
+  state.welcomes.push(w);
+  saveWelcomes();
+  openWelcomeId = w.id;
+  render();
+}
+
+function deleteWelcome(id){
+  if(!confirm('Delete this welcome letter?')) return;
+  state.welcomes = state.welcomes.filter(x=>x.id!==id);
+  saveWelcomes();
+  render();
+}
+
+function renderWelcomeDoc(w){
+  return `
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <div style="padding:16px 20px; background:var(--paper-dim);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <button class="btn ghost small" onclick="openWelcomeId=null; render();">← Back to agreements</button>
+          <button class="btn ghost small" onclick="window.print()">Print / save as PDF</button>
+        </div>
+        <p class="print-hint">Tip: in the print dialog, turn off "Headers and footers" so the PDF doesn't include a browser-added date/time stamp.</p>
+      </div>
+      <div id="printArea">
+      <div class="invoice-doc" style="border-radius:0; border:none;">
+        <div class="watermark brand-font">KASHI CORE</div>
+        <div class="invoice-head">
+          <div class="invoice-head-row">
+            <div>
+              <div class="doc-eyebrow">Welcome Letter</div>
+              <div class="invoice-agency brand-font">${esc(state.settings.name)}</div>
+              <div style="color:var(--ink-soft); font-size:13px; margin-top:4px;">${esc(state.settings.tagline||'')}</div>
+              <div style="color:var(--ink-soft); font-size:12.5px; margin-top:6px;">${esc(state.settings.email||'')} ${state.settings.phone? ' · '+esc(state.settings.phone):''}</div>
+              <div style="color:var(--ink-soft); font-size:12px; margin-top:2px;">${esc(state.settings.address||'')}</div>
+            </div>
+          </div>
+        </div>
+        <div class="invoice-body">
+          <div class="invoice-section">
+            <div style="font-size:14px; line-height:1.9;">
+              Dear <strong>${esc(w.brandName)}</strong>${w.brandAddress? `,<br><span style="color:var(--ink-soft); font-size:13px;">${esc(w.brandAddress)}</span>`:''}
+            </div>
+          </div>
+          <div class="invoice-section">
+            <div style="font-size:14.5px; line-height:1.95;">
+              It is with great pleasure that we welcome <strong>${esc(w.brandName)}</strong> to the ${esc(state.settings.name)} family. We are thrilled to begin this partnership and look forward to helping your brand grow through thoughtful strategy, creative content, and consistent execution.
+            </div>
+          </div>
+          <div class="invoice-section">
+            <div style="font-size:14.5px; line-height:1.95;">
+              Our team is committed to bringing energy, creativity, and reliability to everything we do together. We believe this is the start of a long and rewarding association, and we're excited to see your brand's story unfold.
+            </div>
+          </div>
+          <div class="invoice-section">
+            <div style="font-size:14.5px; line-height:1.95;">
+              Once again, welcome aboard. Here's to a successful journey together.
+            </div>
+          </div>
+          <div class="invoice-section">
+            <div style="font-size:14px; line-height:1.85;">Warm regards,</div>
+          </div>
+        </div>
+        ${signatureBlock()}
+      </div>
+      </div>
     </div>
   `;
 }
@@ -995,6 +1129,7 @@ function renderBrandAgreementForm(){
         <div class="field"><label>Brand name</label><input id="b_brand" placeholder="e.g. Nykaa"></div>
         <div class="field"><label>Brand owner / signatory name</label><input id="b_owner" placeholder="e.g. Rahul Sharma"></div>
       </div>
+      <div class="field"><label>Brand address</label><input id="b_brand_address" placeholder="e.g. Assi Ghat Road, Varanasi"></div>
       <div class="grid2">
         <div class="field"><label>Contract start date</label><input type="date" id="b_date" value="${new Date().toISOString().slice(0,10)}"></div>
         <div class="field"><label>Contract duration</label>
@@ -1059,6 +1194,7 @@ function createAgreement(){
 function createBrandAgreement(){
   const brandName = document.getElementById('b_brand').value.trim();
   const brandOwner = document.getElementById('b_owner').value.trim();
+  const brandAddress = document.getElementById('b_brand_address').value.trim();
   const durationSel = document.getElementById('b_duration').value;
   const duration = durationSel==='Custom' ? document.getElementById('b_duration_custom').value.trim() : durationSel;
   const amountSel = document.getElementById('b_amount').value;
@@ -1072,7 +1208,7 @@ function createBrandAgreement(){
   const a = {
     id: uid(),
     kind: 'brand',
-    brandName, brandOwner, duration, amount, reels, posts, services,
+    brandName, brandOwner, brandAddress, duration, amount, reels, posts, services,
     date: document.getElementById('b_date').value
   };
   state.agreements.push(a);
@@ -1203,7 +1339,7 @@ function renderBrandAgreementDoc(a){
         <div class="invoice-body">
           <div class="invoice-section">
             <div style="font-size:14px; line-height:1.85;">
-              This Agreement is entered into between <strong>${esc(state.settings.name)}</strong>, located at ${esc(state.settings.address||'')} ("the Agency"), and <strong>${esc(a.brandName)}</strong> ("the Brand"), effective from <strong>${fmtDate(a.date)}</strong>, for a period of <strong>${esc(a.duration)}</strong>.
+              This Agreement is entered into between <strong>${esc(state.settings.name)}</strong>, located at ${esc(state.settings.address||'')}, and <strong>${esc(a.brandName)}</strong>${a.brandAddress? `, located at ${esc(a.brandAddress)}`:''}, effective from <strong>${fmtDate(a.date)}</strong>, for a period of <strong>${esc(a.duration)}</strong>.
             </div>
           </div>
           <div class="invoice-section">
@@ -1230,10 +1366,6 @@ function renderBrandAgreementDoc(a){
           <div class="invoice-section">
             <h4>5. Confidentiality</h4>
             <div style="font-size:14px; line-height:1.85;">Both parties agree to keep campaign details, strategies, creative material, and business information shared under this Agreement confidential, both during and after its term.</div>
-          </div>
-          <div class="invoice-section">
-            <h4>6. Termination</h4>
-            <div style="font-size:14px; line-height:1.85;">Either party may terminate this Agreement by providing written notice to the other, in line with the term specified above, or as otherwise mutually agreed.</div>
           </div>
           <div class="invoice-section">
             <div style="font-size:14px; line-height:1.85;">By signing below, both parties confirm their agreement to the terms outlined above.</div>
