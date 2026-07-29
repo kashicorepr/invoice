@@ -1011,7 +1011,7 @@ function renderWelcomeForm(){
       <div class="grid2">
         <div class="field">
           <label>Brand name</label>
-          <input id="w_brand" list="w_brand_list" placeholder="" oninput="autofillWelcomeAddress()">
+          <input id="w_brand" list="w_brand_list" placeholder="e.g. Hotel Ganga Kaveri" oninput="autofillWelcomeAddress()">
           <datalist id="w_brand_list">
             ${brandNames.map(n=>`<option value="${esc(n)}">`).join('')}
           </datalist>
@@ -1079,23 +1079,42 @@ function renderWelcomeDoc(w){
         </div>
         <div class="invoice-body">
           <div class="invoice-section">
+            <div style="font-size:13.5px; line-height:1.8;">
+              To,<br>
+              <strong>${esc(w.brandName)}</strong>${w.brandAddress? `<br>Address: ${esc(w.brandAddress)}`:''}
+            </div>
+          </div>
+          <div class="invoice-section">
+            <div style="font-size:14px; font-weight:600; letter-spacing:0.2px;">Subject: Welcome to the ${esc(state.settings.name)} family</div>
+          </div>
+          <div class="invoice-section">
             <div style="font-size:14px; line-height:1.9;">
-              Dear <strong>${esc(w.brandName)}</strong>${w.brandAddress? `,<br><span style="color:var(--ink-soft); font-size:13px;">${esc(w.brandAddress)}</span>`:''}
+              Dear <strong>${esc(w.brandName)}</strong> Team,
             </div>
           </div>
           <div class="invoice-section">
-            <div style="font-size:14.5px; line-height:1.95;">
-              It is with great pleasure that we welcome <strong>${esc(w.brandName)}</strong> to the ${esc(state.settings.name)} family. We are thrilled to begin this partnership and look forward to helping your brand grow through thoughtful strategy, creative content, and consistent execution.
+            <div style="font-size:14px; line-height:1.95;">
+              On behalf of everyone at ${esc(state.settings.name)}, it is our pleasure to formally welcome <strong>${esc(w.brandName)}</strong> as our newest partner brand. We are truly delighted to begin this journey with you and would like to take this opportunity to express our sincere appreciation for the trust you have placed in our team.
             </div>
           </div>
           <div class="invoice-section">
-            <div style="font-size:14.5px; line-height:1.95;">
-              Our team is committed to bringing energy, creativity, and reliability to everything we do together. We believe this is the start of a long and rewarding association, and we're excited to see your brand's story unfold.
+            <div style="font-size:14px; line-height:1.95;">
+              As your dedicated PR and creative partner, we are committed to bringing a thoughtful blend of strategy, storytelling, and consistent execution to every campaign we run together. Our team will work closely with you to understand your brand's voice, values, and goals, ensuring that every piece of content, every collaboration, and every deliverable reflects the standard of excellence your brand deserves.
             </div>
           </div>
           <div class="invoice-section">
-            <div style="font-size:14.5px; line-height:1.95;">
-              Once again, welcome aboard. Here's to a successful journey together.
+            <div style="font-size:14px; line-height:1.95;">
+              We believe that great partnerships are built on transparency, creativity, and mutual respect, and we intend to uphold these values throughout our association. From content planning and social media management to campaign execution and performance tracking, our team is fully geared to support ${esc(w.brandName)}'s growth at every step.
+            </div>
+          </div>
+          <div class="invoice-section">
+            <div style="font-size:14px; line-height:1.95;">
+              Should you have any questions, ideas, or requirements at any point during our collaboration, please do not hesitate to reach out to us directly. We are always happy to hear from our partners and value open communication as the foundation of a successful working relationship.
+            </div>
+          </div>
+          <div class="invoice-section">
+            <div style="font-size:14px; line-height:1.95;">
+              Once again, welcome to the ${esc(state.settings.name)} family. We look forward to a long, successful, and mutually rewarding partnership, and we are excited to see ${esc(w.brandName)}'s story grow alongside our efforts.
             </div>
           </div>
           <div class="invoice-section">
