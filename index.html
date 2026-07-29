@@ -1011,7 +1011,7 @@ function renderWelcomeForm(){
       <div class="grid2">
         <div class="field">
           <label>Brand name</label>
-          <input id="w_brand" list="w_brand_list" placeholder="e.g. Hotel Ganga Kaveri" oninput="autofillWelcomeAddress()">
+          <input id="w_brand" list="w_brand_list" placeholder="" oninput="autofillWelcomeAddress()">
           <datalist id="w_brand_list">
             ${brandNames.map(n=>`<option value="${esc(n)}">`).join('')}
           </datalist>
@@ -1078,47 +1078,47 @@ function renderWelcomeDoc(w){
           </div>
         </div>
         <div class="invoice-body">
-          <div class="invoice-section">
-            <div style="font-size:13.5px; line-height:1.8;">
+          <div class="invoice-section" style="margin-bottom:12px;">
+            <div style="font-size:13px; line-height:1.6;">
               To,<br>
               <strong>${esc(w.brandName)}</strong>${w.brandAddress? `<br>Address: ${esc(w.brandAddress)}`:''}
             </div>
           </div>
-          <div class="invoice-section">
-            <div style="font-size:14px; font-weight:600; letter-spacing:0.2px;">Subject: Welcome to the ${esc(state.settings.name)} family</div>
+          <div class="invoice-section" style="margin-bottom:10px;">
+            <div style="font-size:13.5px; font-weight:600; letter-spacing:0.2px;">Subject: Welcome to the ${esc(state.settings.name)} family</div>
           </div>
-          <div class="invoice-section">
-            <div style="font-size:14px; line-height:1.9;">
+          <div class="invoice-section" style="margin-bottom:10px;">
+            <div style="font-size:13.5px; line-height:1.6;">
               Dear <strong>${esc(w.brandName)}</strong> Team,
             </div>
           </div>
-          <div class="invoice-section">
-            <div style="font-size:14px; line-height:1.95;">
-              On behalf of everyone at ${esc(state.settings.name)}, it is our pleasure to formally welcome <strong>${esc(w.brandName)}</strong> as our newest partner brand. We are truly delighted to begin this journey with you and would like to take this opportunity to express our sincere appreciation for the trust you have placed in our team.
+          <div class="invoice-section" style="margin-bottom:10px;">
+            <div style="font-size:13.5px; line-height:1.65;">
+              On behalf of everyone at ${esc(state.settings.name)}, it is our pleasure to formally welcome <strong>${esc(w.brandName)}</strong> as our newest partner brand. We sincerely appreciate the trust you've placed in our team.
             </div>
           </div>
-          <div class="invoice-section">
-            <div style="font-size:14px; line-height:1.95;">
-              As your dedicated PR and creative partner, we are committed to bringing a thoughtful blend of strategy, storytelling, and consistent execution to every campaign we run together. Our team will work closely with you to understand your brand's voice, values, and goals, ensuring that every piece of content, every collaboration, and every deliverable reflects the standard of excellence your brand deserves.
+          <div class="invoice-section" style="margin-bottom:10px;">
+            <div style="font-size:13.5px; line-height:1.65;">
+              As your dedicated PR and creative partner, we bring a thoughtful blend of strategy, storytelling, and consistent execution to every campaign, ensuring each deliverable reflects the standard of excellence your brand deserves.
             </div>
           </div>
-          <div class="invoice-section">
-            <div style="font-size:14px; line-height:1.95;">
-              We believe that great partnerships are built on transparency, creativity, and mutual respect, and we intend to uphold these values throughout our association. From content planning and social media management to campaign execution and performance tracking, our team is fully geared to support ${esc(w.brandName)}'s growth at every step.
+          <div class="invoice-section" style="margin-bottom:10px;">
+            <div style="font-size:13.5px; line-height:1.65;">
+              We believe great partnerships are built on transparency, creativity, and mutual respect. From content planning to campaign execution and performance tracking, our team is fully geared to support ${esc(w.brandName)}'s growth at every step.
             </div>
           </div>
-          <div class="invoice-section">
-            <div style="font-size:14px; line-height:1.95;">
-              Should you have any questions, ideas, or requirements at any point during our collaboration, please do not hesitate to reach out to us directly. We are always happy to hear from our partners and value open communication as the foundation of a successful working relationship.
+          <div class="invoice-section" style="margin-bottom:10px;">
+            <div style="font-size:13.5px; line-height:1.65;">
+              Should you have any questions or requirements during our collaboration, please feel free to reach out to us directly — we value open communication as the foundation of a successful partnership.
             </div>
           </div>
-          <div class="invoice-section">
-            <div style="font-size:14px; line-height:1.95;">
-              Once again, welcome to the ${esc(state.settings.name)} family. We look forward to a long, successful, and mutually rewarding partnership, and we are excited to see ${esc(w.brandName)}'s story grow alongside our efforts.
+          <div class="invoice-section" style="margin-bottom:10px;">
+            <div style="font-size:13.5px; line-height:1.65;">
+              Once again, welcome to the ${esc(state.settings.name)} family. We look forward to a long and mutually rewarding partnership.
             </div>
           </div>
-          <div class="invoice-section">
-            <div style="font-size:14px; line-height:1.85;">Warm regards,</div>
+          <div class="invoice-section" style="margin-bottom:6px;">
+            <div style="font-size:13.5px; line-height:1.6;">Warm regards,</div>
           </div>
         </div>
         ${signatureBlock()}
